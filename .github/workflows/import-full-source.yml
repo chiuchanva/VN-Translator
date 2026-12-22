@@ -1,0 +1,30 @@
+name: Import verified full source (one-time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'chiuchanva/VN-Translator' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and import published source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          curl --fail --location --silent --show-error --max-time 60 'https://github.com/chiuchanva/VN-Translator/releases/download/source-2026-12-22/VN-Translator-Full-Source.zip' -o "$work/source.zip"
+          echo "ee4ceba72176e5e13a7219b2731c49134409c1da87826151b6c9d76c2a133da0  $work/source.zip" | sha256sum -c -
+          unzip -q "$work/source.zip" -d "$work"
+          test -f "$work/VN-Translator/site/unity/index.html"
+          test -f "$work/VN-Translator/site/godot/index.html"
+          test "$(find "$work/VN-Translator" -type f | wc -l)" -eq 248
+          cp -a "$work/VN-Translator/." .
+          git add -f -- .gitignore UNITY-EXTRACTION-NOTES.md build.mjs package.json serve.mjs verify.mjs worker.mjs site
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import complete verified VN Translator source'
+          git push origin HEAD:main
