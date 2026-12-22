@@ -1,0 +1,45 @@
+@import url("../aio/pro.css");
+
+/* On phones, read the whole original line without enlarging virtual rows.
+   Desktop keeps the existing four-line preview. */
+@media (max-width: 768px), (pointer: coarse) {
+  .grid .cell-src .srcText {
+    display: block;
+    -webkit-line-clamp: unset;
+    -webkit-box-orient: initial;
+    max-height: 64px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}
+
+/* The wrapped mobile toolbar is taller than 64px. Size the editor from the
+   actual toolbar height rather than placing its footer below the viewport. */
+html[data-engine="unity"] body{display:flex;flex-direction:column;height:100dvh}
+html[data-engine="unity"] .topbar{flex:0 0 auto}
+html[data-engine="unity"] .layout{height:auto;flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+html[data-engine="unity"] .main{min-height:0}
+html[data-engine="unity"] .table-wrap{min-height:0}
+html[data-engine="unity"] .statusbar{flex:0 0 auto;gap:8px;background:#101722}
+html[data-engine="unity"] .status-left{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+html[data-engine="unity"] .status-right{flex:none}
+html[data-engine="unity"] .log:empty{display:none}
+@media(max-width:1020px){
+  html[data-engine="unity"] .layout{grid-template-rows:minmax(0,3fr) minmax(0,2fr)}
+  html[data-engine="unity"] .statusbar{padding:8px 12px;font-size:12px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  html[data-engine="unity"] .log{min-height:0;max-height:36px;padding:4px 12px}
+}
+
+/* Like Pro Ren'Py: on phones show the project/settings area alone until
+   a file is imported. During an import, reserve only the status footer. */
+@media(max-width:1020px){
+  html[data-engine="unity"] body:not(.unity-has-project) .layout{grid-template-rows:minmax(0,1fr) auto}
+  html[data-engine="unity"] body:not(.unity-has-project):not(.unity-import-feedback) .main{display:none}
+  html[data-engine="unity"] body:not(.unity-has-project) .main .table-wrap,
+  html[data-engine="unity"] body:not(.unity-has-project) .main .log{display:none}
+}

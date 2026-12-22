@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="vi" data-engine="unity">
+
+<head>
+
+  <meta charset="UTF-8" />
+  <link rel="manifest" href="/assets/manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta content="ie=edge" http-equiv="X-UA-Compatible" />
+  <meta name="theme-color" content="#0b0b10" />
+  <link rel="icon" href="/favicon.ico">
+  <title>Pro Unity Translator | VN Translator</title>
+  <meta name="color-scheme" content="dark">
+  <link rel="stylesheet" href="../prenpy/prenpy.css">
+  <link rel="stylesheet" href="./style.css?mobile=renpy-empty">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><img src="../assets/logo.jpeg" alt="VN Translator" /></div>
+      <div class="brand-text">
+        <div class="brand-title" style="color:#fff;text-decoration:none">VN Translator</div>
+        <div class="brand-subtitle">Pro Unity Translator</div>
+      </div>
+    </div>
+    </a>
+
+    <div class="top-actions">
+      <button class="btn" id="btnOpenFiles">Open Files</button>
+      <button class="btn" id="btnOpenFolder">Open Folder</button>
+      <button class="btn" id="btnExportFile" disabled>Export File</button>
+      <button class="btn" id="btnExportZip" disabled>Export ZIP</button>
+      <div class="sep"></div>
+      <button id="btnUndo" class="btn">Undo</button>
+      <button id="btnRedo" class="btn">Redo</button>
+      <button id="btnCopyOriginal" class="btn">Copy Src</button>
+      <button id="btnCopyTranslate" class="btn">Copy Tl</button>
+      <button class="btn" id="btnFind">Find/Replace</button>
+      <button class="btn" id="btnTM">Trans Mem</button>
+      <div class="sep"></div>
+      <button class="btn btn-danger" id="btnClear">Clear</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-title">Project <button class="guide" id="helpButton">Guide / API</button></div>
+        <select id="scriptEngineSelect" hidden></select>
+        <div class="kv">
+          <div class="k">Files</div><div class="v" id="statFiles">0</div>
+          <div class="k">Strings</div><div class="v" id="statStrings">0</div>
+          <div class="k">Translated</div><div class="v" id="statTranslated">0</div>
+        </div>
+        <div class="row gap">
+          <input class="input" id="fileFilter" placeholder="Filter files…" />
+          <button class="btn btn-ghost" id="btnReload">Reload</button>
+        </div>
+      </div>
+
+      <div id="assetNotice" hidden>Xuất bản dịch vào mục <b id="assetLang"></b>. Sao lưu tệp gốc trước khi thay. ZIP xuất chỉ chứa các tệp dự án.</div>
+      <div id="assetScanNotice" role="status" hidden></div>
+      <div class="panel files">
+        <div class="panel-title">
+          <span>Files</span>
+          <span class="badge" id="fileBadge">0</span>
+        </div>
+        <div class="file-list" id="fileList" role="listbox" aria-label="Files"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Translate <button class="guide" id="goEditor" hidden>Editor ↓</button></div>
+
+        <div class="row gap" id="engineRow">
+          <label class="label">Engine</label>
+<select class="select" id="engineSelect"></select>
+        </div>
+
+        <div class="row gap">
+          <label class="label">Target</label>
+          <select class="select" id="targetLangSelect">
+            <option value="English">English</option>
+            <option value="Chinese (Simplified)">Chinese (Simplified)</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Spanish">Spanish</option>
+            <option value="French">French</option>
+            <option value="Arabic">Arabic</option>
+            <option value="Portuguese">Portuguese</option>
+            <option value="Russian">Russian</option>
+            <option value="German">German</option>
+            <option value="Japanese">Japanese</option>
+            <option value="Bahasa Indonesia">Indonesian</option>
+            <option value="Malay">Malay</option>
+            <option value="Vietnamese">Vietnamese</option>
+            <option value="Filipino">Filipino</option>
+            <option value="Korean">Korean</option>
+          </select>
+        </div>
+
+        <div class="row gap">
+          <label class="label" for="unitySourceLanguage">Source</label>
+          <select class="select" id="unitySourceLanguage"><option value="auto" selected>Auto (English first)</option><option value="en">English only</option></select>
+        </div>
+
+        <div class="row gap" id="extractModeRow">
+          <label class="label">Extract mode</label>
+          <select class="select" id="extractMode">
+            <option value="safe">Safe</option>
+            <option value="balanced">Balanced</option>
+            <option value="aggressive">Aggressive</option>
+          </select>
+        </div>
+
+        <div class="row gap">
+          <label class="label">Batch</label>
+          <input class="input" id="batchSize" type="number" min="1" max="80" value="50" />
+        </div>
+
+
+        <div class="row gap">
+          <label class="check">
+            <input type="checkbox" id="useTMFirst" checked />
+            <span>Fill missing from TM before MT</span>
+          </label>
+        </div>
+
+        <div class="row gap">
+          <label class="check">
+            <input type="checkbox" id="autoSave" checked />
+            <span>Auto-save</span>
+          </label>
+        </div>
+
+        <div class="row gap">
+          <button class="btn btn-primary" id="btnTranslateMissing" disabled>Translate Untranslated</button>
+          <button class="btn" id="btnTranslateSelected" disabled>Translate Selected</button>
+        </div>
+        <div class="row gap">
+          <button class="btn btn-danger" id="btnStopTranslate" style="display:none;">Stop</button>
+        </div>
+
+        <div class="row gap" id="deepseekKeyRow">
+          <label class="label">DeepSeek API key</label>
+          <input class="input" id="apiKey" placeholder="DeepSeek API key (kept local)" />
+        </div>
+
+        <div class="row gap" id="openaiKeyRow" style="display:none;">
+          <label class="label">OpenAI API key</label>
+          <input class="input" id="openaiApiKey" placeholder="OpenAI API key (kept local)" />
+        </div>
+      </div>
+
+
+      <div class="panel">
+        <div class="panel-title">View</div>
+        <select class="select" id="group" aria-label="Content group" hidden></select>
+        <select class="select" id="chapter" aria-label="Chapter" hidden></select>
+        <div class="row gap">
+          <label class="label">Filter</label>
+          <select class="select" id="rowFilter">
+            <option value="all">All</option>
+            <option value="untranslated">Untranslated</option>
+            <option value="translated">Translated</option>
+            <option value="flag">Flag</option>
+            <option value="error">Error</option>
+          </select>
+        </div>
+        
+        <div class="row gap">
+          <input class="input" id="tableSearch" placeholder="Search in source/translation…" />
+        </div>
+        <div class="row gap">
+          <label class="check">
+            <input type="checkbox" id="showWarnings" checked />
+            <span>Show placeholder warnings</span>
+          </label>
+        </div>
+      </div>
+      <a href="../" class="btn" style="display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;margin-bottom:12px">⬅️ Back to Main Menu</a>
+      <div class="panel">
+        <div class="panel-title">Support</div>
+        <div class="row gap">
+          <a class="btn" href="https://www.buymeacoffee.com/_zkn" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
+          <a class="btn" style="border-color:#ac4d49" href="https://www.patreon.com/ZiolKen" target="_blank" rel="noopener noreferrer">❤️ Patreon</a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="editor">
+      <button id="toProject" class="guide" hidden>↑ Dự án và cài đặt</button>
+      <div class="table-wrap" id="tableWrap">
+        <table class="grid" id="grid">
+          <thead>
+            <tr>
+              <th class="col-sel"><input type="checkbox" id="selAll" /></th>
+              <th class="col-no">#</th>
+              <th class="col-src">Source</th>
+              <th class="col-tr">Translation</th>
+              <th class="col-meta">Meta</th>
+            </tr>
+          </thead>
+          <tbody id="gridBody" style="overflow-y:auto"></tbody>
+        </table>
+        <div id="emptyEditor">
+          <div class="welcome">
+            <svg viewBox="0 0 64 64" width="58" height="58" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 13a5 5 0 0 1 5-5h22a5 5 0 0 1 5 5v8M9 13v22a5 5 0 0 0 5 5h8M16 17h17m-9-4v4m-5 6 6 7m5-13c-1 7-6 13-13 16"/>
+              <rect x="27" y="25" width="30" height="31" rx="6" stroke="#a496ff"/><path d="m35 49 7-17 7 17m-12-5h10" stroke="#a496ff"/>
+            </svg>
+            <h2 id="emptyTitle"></h2>
+            <p id="emptyHint"></p>
+            <div class="introActions"><button id="emptyOpen" class="btn btn-primary">Chọn tệp</button><button id="emptyDemo" class="btn">Thử tệp mẫu</button></div>
+            <small id="emptyFormats"></small>
+          </div>
+        </div>
+      </div>
+
+      <div class="statusbar" role="status" aria-live="polite" aria-atomic="true">
+        <div class="status-left" id="statusLeft">Chưa mở dự án.</div>
+        <div class="status-right" id="statusRight"></div>
+      </div>
+
+      <div class="log" id="log" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <dialog id="localizationHelp" aria-labelledby="localizationTitle">
+    <form method="dialog" class="panel-title"><span id="localizationTitle"></span><button class="btn" aria-label="Đóng">✕</button></form>
+    <button class="btn" id="btnExportXUnity" type="button">Export XUnity Dictionary</button>
+      <details class="panel" id="aiPoolPanel">
+        <summary class="panel-title">API &amp; prompts <span>⌄</span></summary>
+        <div class="row gap">
+          <label class="label" title="How many batches are sent at the same time">Parallel batches</label>
+          <input class="input" id="parallelBatches" type="number" min="1" max="32" value="3" />
+        </div>
+
+
+        <div class="row gap">
+          <label class="check">
+            <input type="checkbox" id="poolEnabled" />
+            <span>Rotate API keys and models</span>
+          </label>
+        </div>
+
+        <div id="poolBody" style="display:none;">
+          <div class="pool-hint">Every request goes to the next healthy (model, key) pair. Rate-limited keys cool down automatically, invalid keys are dropped, failed batches retry on another key.</div>
+
+          <div class="pool-label">Models</div>
+          <div class="pool-models" id="poolModels"></div>
+
+          <div class="pool-label">Custom models <span class="pool-sub">(one per line: <code>provider:model-id</code>)</span></div>
+          <textarea class="input pool-ta" id="poolCustomModels" rows="3" spellcheck="false" placeholder="gemini:gemini-2.5-flash&#10;openrouter:vendor/model:free&#10;openai:gpt-4.1"></textarea>
+
+          <div class="pool-label">API keys <span class="pool-sub">(one per line)</span></div>
+          <details class="pool-details" open>
+            <summary>Gemini</summary>
+            <textarea class="input pool-ta" id="poolKeys_gemini" rows="3" spellcheck="false" placeholder="AIza…&#10;AIza…"></textarea>
+          </details>
+          <details class="pool-details">
+            <summary>OpenAI</summary>
+            <textarea class="input pool-ta" id="poolKeys_openai" rows="3" spellcheck="false" placeholder="sk-…"></textarea>
+          </details>
+          <details class="pool-details">
+            <summary>OpenRouter</summary>
+            <textarea class="input pool-ta" id="poolKeys_openrouter" rows="3" spellcheck="false" placeholder="sk-or-…"></textarea>
+          </details>
+          <details class="pool-details">
+            <summary>DeepSeek</summary>
+            <textarea class="input pool-ta" id="poolKeys_deepseek" rows="3" spellcheck="false" placeholder="sk-…"></textarea>
+          </details>
+          <details class="pool-details">
+            <summary>DeepL</summary>
+            <textarea class="input pool-ta" id="poolKeys_deepl" rows="3" spellcheck="false" placeholder="xxxxxxxx-…:fx"></textarea>
+          </details>
+
+          <div class="row gap">
+            <label class="label" title="Extra attempts per batch (each on the next slot)">Retries</label>
+            <input class="input" id="poolRetries" type="number" min="0" max="10" value="4" />
+          </div>
+          <div class="row gap">
+            <label class="check">
+              <input type="checkbox" id="poolRememberKeys" />
+              <span>Remember keys on this device</span>
+            </label>
+          </div>
+          <div class="pool-summary" id="poolSummary"></div>
+        </div>
+
+        <details class="pool-details" id="promptDetails">
+          <summary>AI prompt templates</summary>
+          <div class="pool-hint">Variables: <code>{{target}}</code> language, <code>{{code}}</code> language code, <code>{{count}}</code> number of lines, <code>{{input}}</code> JSON array of lines (appended automatically if missing). A fixed output-format rule (JSON array only) is always added to the system message.</div>
+          <div class="pool-label">System prompt</div>
+          <textarea class="input pool-ta" id="promptSystem" rows="3" spellcheck="false"></textarea>
+          <div class="pool-label">User prompt template</div>
+          <textarea class="input pool-ta" id="promptTemplate" rows="12" spellcheck="false"></textarea>
+          <div class="row gap"><button class="btn" id="btnPromptReset" type="button">Reset to default</button></div>
+        </details>
+      </details>
+    <div id="formats"></div>
+    <p id="formatTip"></p>
+    <ol>
+      <li>Chọn <b>Open Files</b> hoặc <b>Open Folder</b>. Tệp được đọc trên thiết bị. Với văn bản, hãy dùng UTF-8.</li>
+      <li>Chọn tệp, lọc theo chương nếu có, rồi nhập bản dịch vào cột bên phải. Tiến độ tự lưu trong trình duyệt này khi bật Tự động lưu.</li>
+      <li>Muốn dịch tự động, chọn dịch vụ và nhấn <b>Translate Untranslated</b> để dịch các câu đang hiển thị. Dịch vụ đã chọn sẽ nhận các câu cần dịch. Có thể chọn hàng và nhấn <b>Translate Selected</b>.</li>
+      <li>Kiểm tra các dòng báo lỗi, giữ đúng {0}, [name], %s, \n và các thẻ. Chọn <b>Export File</b> cho tệp đang mở hoặc <b>Export ZIP</b> cho dự án.</li>
+    </ol>
+    <p>CSV/TSV cần cột en, English, ja, Japanese, Source hoặc Text. Nếu có cột vi, công cụ ghi vào đó. Nếu không, bản dịch thay phần nguồn. Với dữ liệu Anh và Nhật trộn lẫn, công cụ chỉ lấy phần tiếng Anh.</p>
+    <button class="btn btn-primary" id="demoFile">Mở tệp mẫu</button>
+  </dialog>
+  <input id="fileInput" type="file" accept=".rpy,.json,.ks,.ast,.asb,.txt,.csv,.tsv,.tscn,.tres,.po,.asset,.unity,.prefab,.yaml,.yml" multiple hidden />
+  <input id="folderInput" type="file" accept=".rpy,.json,.ks,.ast,.asb,.txt,.csv,.tsv,.tscn,.tres,.po,.asset,.unity,.prefab,.yaml,.yml" webkitdirectory directory multiple hidden />
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden></div>
+
+  <div class="modal" id="findModal" hidden role="dialog" aria-modal="true" aria-labelledby="findTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="findTitle">Tìm và thay thế</div>
+      <button class="icon-btn" data-close="findModal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid2">
+        <div>
+          <div class="field">
+            <div class="field-label">Tìm</div>
+            <input class="input" id="findQuery" />
+          </div>
+          <div class="field">
+            <div class="field-label">Thay thế</div>
+            <input class="input" id="replaceQuery" />
+          </div>
+          <div class="row gap">
+            <label class="check"><input type="checkbox" id="findCase" /> <span>Phân biệt hoa thường</span></label>
+            <label class="check"><input type="checkbox" id="findRegex" /> <span>Biểu thức chính quy</span></label>
+          </div>
+          <div class="row gap">
+            <label class="label">Tìm trong</label>
+            <select class="select" id="findScope">
+              <option value="translation">Bản dịch</option>
+              <option value="source">Nguồn</option>
+              <option value="both">Cả hai</option>
+            </select>
+          </div>
+          <div class="row gap">
+            <label class="label">Phạm vi</label>
+            <select class="select" id="findRows">
+              <option value="filtered">Hàng đã lọc</option>
+              <option value="selected">Hàng đã chọn</option>
+              <option value="all">Tất cả</option>
+            </select>
+          </div>
+        </div>
+        <div class="find-right">
+          <div class="find-stats" id="findStats">0 matches.</div>
+          <div class="row gap">
+            <button class="btn" id="btnFindPrev">Trước</button>
+            <button class="btn" id="btnFindNext">Sau</button>
+            <button class="btn" id="btnReplaceOne">Thay thế</button>
+            <button class="btn btn-primary" id="btnReplaceAll">Thay tất cả</button>
+          </div>
+          <div class="hint">
+            Tip: Click a row to focus. Find/Replace works on current file.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="tmModal" hidden role="dialog" aria-modal="true" aria-labelledby="tmTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="tmTitle">Bộ nhớ dịch</div>
+      <button class="icon-btn" data-close="tmModal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="row gap">
+        <input class="input" id="tmSearch" placeholder="Tìm trong bộ nhớ dịch…" />
+        <button class="btn" id="btnTmExport">Xuất</button>
+        <button class="btn" id="btnTmImport">Nhập</button>
+        <button class="btn btn-danger" id="btnTmClear">Xóa</button>
+      </div>
+      <div class="row gap">
+        <button class="btn btn-primary" id="btnTmFillMissing" disabled>Điền phần còn thiếu trong tệp</button>
+      </div>
+      <div class="tm-list" id="tmList"></div>
+      <input id="tmImportInput" type="file" accept=".json" hidden />
+    </div>
+  </div>
+
+  <script src="../translation-common.js"></script>
+  <script src="../api/deepl-client.js"></script>
+  <script src="../api/deepl-integration.js"></script>
+  <script src="../rpgm/shared/rpgm-text-filters.js"></script>
+  <script src="../aio/parsers/kag-artemis-core.js"></script>
+
+  <script type="module" src="./app.js?mode=engine-local-parsers"></script>
+
+</body>
+
+</html>

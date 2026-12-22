@@ -1,0 +1,39 @@
+.pool-hint{font-size:11px; color:var(--muted); line-height:1.45; margin:6px 0 8px}
+.pool-hint code,.pool-sub code{font-family:var(--mono); font-size:11px; color:var(--accent2)}
+.pool-label{font-size:12px; color:var(--muted); margin:10px 0 4px}
+.pool-sub{opacity:.8; font-size:11px}
+.pool-models{max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:10px; padding:6px 8px; background:rgba(0,0,0,.18)}
+.pool-group{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent2); margin:8px 0 3px}
+.pool-group:first-child{margin-top:0}
+.pool-model{padding:2px 0}
+.pool-model span{line-height:1.3}
+.pool-ta{width:100%; resize:vertical; font-family:var(--mono); font-size:11px; line-height:1.4; white-space:pre; overflow:auto}
+.pool-details{margin:6px 0; border:1px solid var(--line); border-radius:10px; padding:6px 8px}
+.pool-details > summary{cursor:pointer; font-size:12px; color:var(--text); user-select:none}
+.pool-details[open] > summary{margin-bottom:6px}
+.pool-summary{font-size:11px; color:var(--ok); margin-top:8px; line-height:1.4}
+/* Only Unity/Godot-specific controls. The editor itself uses prenpy/prenpy.css unchanged. */
+[hidden]{display:none!important}
+#toProject,#goEditor,#emptyEditor{display:none!important}
+.guide{font:600 12px var(--sans);background:none;padding:4px;border:0;cursor:pointer;color:#80d9f2}
+.guide:hover{text-decoration:underline}
+#aiPoolPanel summary{cursor:pointer}
+#aiPoolPanel:not([open]) summary{margin-bottom:0}
+#localizationHelp{background:#101924;border:1px solid #354363;border-radius:16px;color:#d0deec;max-width:min(92vw,600px);padding:20px;font-size:14px;line-height:1.6;max-height:88dvh}
+#localizationHelp::backdrop{background:#050610bf}
+#localizationHelp ol{padding-left:18px}
+#localizationHelp li{margin:8px 0}
+#formats,#emptyFormats{color:#96abc7;overflow-wrap:anywhere}
+#emptyEditor{min-height:calc(100% - 48px);display:grid;place-items:center;text-align:center;padding:24px}
+.welcome{width:min(100%,470px);font-size:14px;color:#a9b9d0;line-height:1.55}
+.welcome h2{font-size:23px;letter-spacing:-.6px;color:var(--text);margin:12px 0 4px}
+.welcome p{margin:6px auto 20px}
+.welcome svg{color:#80d9f2}
+.introActions{display:flex;gap:10px;justify-content:center}
+.introActions .btn{padding:10px 18px}
+#emptyFormats{display:block;margin:18px auto 0;font-size:12px}
+#assetNotice{padding:10px 12px;margin-bottom:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);font-size:12px;line-height:1.5}
+#assetLang{color:#87dfed}
+@media(max-width:590px){#emptyEditor{padding:10px}}
+
+#assetScanNotice{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;margin-bottom:12px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);font-size:12px;line-height:1.5}

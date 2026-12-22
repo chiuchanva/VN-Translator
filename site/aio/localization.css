@@ -1,0 +1,29 @@
+#localizationHelp{background:linear-gradient(135deg,rgba(107,58,183,.21),rgba(18,35,48,.88));border-color:#46375e;font-size:14px;line-height:1.5}
+#formats{color:#c8bedf;overflow-wrap:anywhere}
+#localizationHelp summary{color:#87dffd;cursor:pointer;font-weight:600}
+#localizationHelp details{margin:10px 0}#localizationHelp p{margin:9px 0;color:#d1d8e7}
+#demoFile,#btnOpenFiles:not(:disabled):hover{background:#50378d;border-color:#7355c1}
+.localizing .topbar>a{text-decoration:none;flex-shrink:0}.localizing .topbar{gap:18px}
+.localizing .top-actions{flex-wrap:nowrap;overflow-x:auto;padding:3px;white-space:nowrap}
+.localizing .top-actions button,.localizing .sep{flex-shrink:0}
+.localizing .select{min-width:0}
+.localizing .cell-src,.localizing .cell-tr textarea{font-size:14px;line-height:1.4}
+.localizing .grid .col-tr,.localizing .grid .col-src{width:auto}
+.localizing .cell-tr textarea{background:#101725;border:1px solid #30374c;border-radius:7px;padding:5px 7px}
+.localizing .cell-tr textarea:focus{outline:1px solid #b19eff}
+.localizing .main{min-height:0}
+@media(max-width:1020px){
+ body.localizing{overflow:auto;height:auto}
+ .localizing .layout{height:auto;display:flex;flex-direction:column}
+ .localizing .sidebar{max-height:46dvh;min-height:280px;width:100%;flex-shrink:0;overflow-y:auto}
+ .localizing .main{height:70dvh;min-height:400px;width:100%}
+ .localizing .topbar{display:block;background:#0e111c}
+ .localizing .topbar .brand{margin-bottom:8px}
+ .localizing .top-actions{scrollbar-width:thin}
+ .localizing .grid{min-width:560px}
+ .localizing .grid .col-sel{width:32px}
+ .localizing .grid .col-no{width:40px}
+ .localizing .grid .col-meta{width:108px}
+ .localizing .input,.localizing textarea{font-size:16px}
+}
+.localizing #extractModeRow{display:none}
