@@ -1,7 +1,9 @@
 <div align="center">
-  <img src="https://vietquest-studio.contentmetal512.chatgpt.site/assets/logo.jpeg" alt="VN Translator" width="120" />
-  <h1>VN Translator</h1>
-  <p><strong>Game Translation Toolkit · Web-based · Desktop & Android</strong></p>
+  <a href="https://vietquest-studio.contentmetal512.chatgpt.site/"><img src="assets/logo.jpeg" alt="VN Translator" width="250" /></a>
+  <h1>VN Translator</h1>  <img src="https://capsule-render.vercel.app/api?type=waving&amp;height=100&amp;section=header&amp;theme=cobalt" alt="VN Translator banner" width="100%" />
+  <h3>Modern Web Toolkit for Translating Ren’Py &amp; RPG Maker Games</h3>
+  <p><strong>Also supporting Unity, Godot, Kirikiri/KAG, Artemis and more · Desktop &amp; Android</strong></p>
+  <img src="assets/thumbnail.png" alt="VN Translator preview" width="720" />
   <p>
     <a href="https://vietquest-studio.contentmetal512.chatgpt.site/"><img src="https://img.shields.io/badge/Live_Demo-Open_App-7C3AED?style=for-the-badge" alt="Live Demo" /></a>
     <a href="https://github.com/chiuchanva/VN-Translator/releases/latest"><img src="https://img.shields.io/badge/Download-Full_Source-2563EB?style=for-the-badge" alt="Full source" /></a>
