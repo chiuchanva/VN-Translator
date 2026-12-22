@@ -13,6 +13,24 @@
 
 **VN Translator** là bộ công cụ dịch game trên trình duyệt, dành cho người Việt hóa game, modder và nhà phát triển. Công cụ tự nhận diện các nguồn văn bản tương thích, hỗ trợ dịch máy và chỉnh sửa thủ công, bảo vệ mã điều khiển và xuất lại dữ liệu game. Sử dụng trên máy tính và điện thoại Android mà không cần cài phần mềm dịch riêng.
 
+## 🎮 Game thực tế đã dùng để kiểm thử và nâng cấp Unity
+
+Danh sách game dùng trong quá trình kiểm thử và cải tiến công cụ (22/12/2026):
+
+| Game | Dữ liệu và cải tiến đã kiểm thử | Số dòng/mục nhận diện |
+| --- | --- | ---: |
+| **Bomb Defusal** | Game được bổ sung theo danh sách của chủ dự án; chi tiết kiểm thử chưa được đối chiếu lại. | — |
+| **Breast Milkshake Cafe** | Windows và Android; StreamingAssets / Localization tiếng Anh, 10 tệp CSV mỗi bản, nhập/xuất theo đúng đường dẫn. | Windows: 2.904 · Android: 3.512 |
+| **Sisters Connect** | APK Android, Unity AssetBundle .bin, bảng kịch bản tiếng Anh; tìm và đọc hai gói t001n.bin / t001.bin, bảo toàn manifest. | 28.703 dòng / 265 script |
+| **Happiness Double Room** | APK Android, Naninovel, data.unity3d; chỉ lấy English, loại bản Việt có sẵn khi nhập, đọc/ghi theo từng khối và sửa cảnh báo placeholder sai. | 14.706 mục English |
+| **V-Lover** | APK Android; Unity mới, I2 Localization và Utage AdvImportBook; nhập và xuất lại hai bảng, giữ mã kỹ thuật. | 3.073 I2 + 4.907 Utage = 7.980 |
+| **Doll Room (エレノア)** | APK Android; TextAsset và uGUI Text, loại chữ mẫu prefab, giữ nguyên dữ liệu ngoài mục tiêu khi xuất. | 511 mục English |
+| **Office Peeping (办公室的窥视 v1.3.1)** | APK Android; Unity Addressables / StringTable, quét đủ 127 gói ứng viên, lọc Debug UI, CRC catalog, giữ kiểu nén và kiểm tra bản xuất. | 7.091 mục English trong bảng + 12 dòng UI cảnh xác minh riêng |
+| **XSerum DEMO 0.0.6.1** | RAR5 không solid, data.unity3d và bảng kịch bản riêng; nhận diện locale và xuất bản vá có kiểm tra cấu trúc. | 1.295 mục English (1.181 kịch bản + 114 UI) |
+| **RoundAndRoundTrain 1.0** | APK Android; ScenarioData tiếng Trung, hơn 4.000 TextAsset, uGUI Text; chế độ Auto đọc ngôn ngữ nguồn, bảo toàn lệnh kịch bản và kiểm tra xuất lại. | 11.627 thoại + 503 UI = 12.130 |
+
+**Phạm vi kiểm thử:** số liệu là kết quả bộ đọc tại từng đợt phát triển và trên các mẫu tệp tương ứng, không phải số lượng thoại tuyệt đối của mọi phiên bản game. Đã kiểm tra nhập, lọc, xuất và đọc lại dữ liệu ở các trường hợp nêu trên; chưa xác nhận chạy game đã dịch trên tất cả thiết bị. Không công bố APK, tài nguyên game, bản dịch hay liên kết tải game trong repository. Xem thêm [ghi chú kỹ thuật Unity](UNITY-EXTRACTION-NOTES.md).
+
 ## 🌐 Sử dụng trực tuyến
 
 - [Trang chính](https://vietquest-studio.contentmetal512.chatgpt.site/)
@@ -194,21 +212,3 @@ Dự án kế thừa [VN Translator của ZiolKen](https://github.com/ZiolKen/vn
 
 
 Các mẫu cấu hình GitHub Actions và Funding gốc được lưu trong upstream-github/, không tự kích hoạt triển khai hoặc tài trợ.
-
-
-## 🎮 Game thực tế đã dùng để kiểm thử và nâng cấp Unity
-
-Danh sách game đã được phân tích trong quá trình phát triển (22/12/2026), theo thứ tự kiểm thử:
-
-| Game | Dữ liệu và cải tiến đã kiểm thử | Số dòng/mục nhận diện |
-| --- | --- | ---: |
-| **Breast Milkshake Cafe** | Windows và Android; StreamingAssets / Localization tiếng Anh, 10 tệp CSV mỗi bản, nhập/xuất theo đúng đường dẫn. | Windows: 2.904 · Android: 3.512 |
-| **Sisters Connect** | APK Android, Unity AssetBundle .bin, bảng kịch bản tiếng Anh; tìm và đọc hai gói t001n.bin / t001.bin, bảo toàn manifest. | 28.703 dòng / 265 script |
-| **Happiness Double Room** | APK Android, Naninovel, data.unity3d; chỉ lấy English, loại bản Việt có sẵn khi nhập, đọc/ghi theo từng khối và sửa cảnh báo placeholder sai. | 14.706 mục English |
-| **V-Lover** | APK Android; Unity mới, I2 Localization và Utage AdvImportBook; nhập và xuất lại hai bảng, giữ mã kỹ thuật. | 3.073 I2 + 4.907 Utage = 7.980 |
-| **Doll Room (エレノア)** | APK Android; TextAsset và uGUI Text, loại chữ mẫu prefab, giữ nguyên dữ liệu ngoài mục tiêu khi xuất. | 511 mục English |
-| **Office Peeping (办公室的窥视 v1.3.1)** | APK Android; Unity Addressables / StringTable, quét đủ 127 gói ứng viên, lọc Debug UI, CRC catalog, giữ kiểu nén và kiểm tra bản xuất. | 7.091 mục English trong bảng + 12 dòng UI cảnh xác minh riêng |
-| **XSerum DEMO 0.0.6.1** | RAR5 không solid, data.unity3d và bảng kịch bản riêng; nhận diện locale và xuất bản vá có kiểm tra cấu trúc. | 1.295 mục English (1.181 kịch bản + 114 UI) |
-| **RoundAndRoundTrain 1.0** | APK Android; ScenarioData tiếng Trung, hơn 4.000 TextAsset, uGUI Text; chế độ Auto đọc ngôn ngữ nguồn, bảo toàn lệnh kịch bản và kiểm tra xuất lại. | 11.627 thoại + 503 UI = 12.130 |
-
-**Phạm vi kiểm thử:** số liệu là kết quả bộ đọc tại từng đợt phát triển và trên các mẫu tệp tương ứng, không phải số lượng thoại tuyệt đối của mọi phiên bản game. Đã kiểm tra nhập, lọc, xuất và đọc lại dữ liệu ở các trường hợp nêu trên; chưa xác nhận chạy game đã dịch trên tất cả thiết bị. Không công bố APK, tài nguyên game, bản dịch hay liên kết tải game trong repository. Xem thêm [ghi chú kỹ thuật Unity](UNITY-EXTRACTION-NOTES.md).
