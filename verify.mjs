@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {webFiles} from './web-files.mjs';
 import worker from './dist/server/index.js';
-import {extractDialogs as get,applyTranslations as put,ENGINES} from './site/aio/registry.js';
+import {extractDialogs as get,applyTranslations as put,ENGINES} from './aio/registry.js';
 for(const [id,name,raw,original,vi,expected] of [
  ['unity','localization.csv','\ufeffKey,Id,English (en),Japanese (ja),Vietnamese (vi)\r\nBTN_FOO,12081111111111111111,"Hello, {0}!",こんにちは,\r\n','Hello, {0}!','Chào, {0}!','\ufeffKey,Id,English (en),Japanese (ja),Vietnamese (vi)\r\nBTN_FOO,12081111111111111111,"Chào, {0}!",こんにちは,\r\n'],
  ['unity','scene.prefab','m_Name: Button\nm_Text: <b>Start</b> # note\nm_Script: {fileID: 99}\n','<b>Start</b>','<b>Bắt đầu</b>','m_Name: Button\nm_Text: "<b>Bắt đầu</b>" # note\nm_Script: {fileID: 99}\n'],
@@ -23,10 +24,10 @@ for(const [id,name,raw,original,vi,expected] of [
  console.log('pass',name)
 }
 let pages=0;
-for(const path of fs.readdirSync('site',{recursive:true}).filter(f=>f!=='vercel.json'&&/\.(?:html|css|js|png|jpeg|woff2|ico|json)$/i.test(f)&&!f.startsWith('functions/'))){
+for(const path of webFiles().filter(f=>f!=='vercel.json'&&/\.(?:html|css|js|png|jpeg|woff2|ico|json)$/i.test(f)&&!f.startsWith('functions/'))){
  const res=await worker.fetch(new Request('https://example.org/'+path.replace(/index\.html$/,'')));
  assert.equal(res.status,200,path);
- assert.ok(Buffer.from(await res.arrayBuffer()).equals(fs.readFileSync('site/'+path)),path);
+ assert.ok(Buffer.from(await res.arrayBuffer()).equals(fs.readFileSync(''+path)),path);
  if(path.endsWith('.html'))pages++;
 }
 console.log('PASS static resources and '+pages+' pages')
@@ -46,20 +47,20 @@ for(const engine of ['unity','godot']){
  const page=await response.text();
  assert.ok(page.includes('data-engine="'+engine+'"'));
  assert.ok(/src="\.\/app\.js(?:\?[^"]+)?"/.test(page));
- assert.ok(fs.existsSync('site/'+engine+'/engine.js'));
- assert.ok(fs.existsSync('site/'+engine+'/parsers'));
+ assert.ok(fs.existsSync(''+engine+'/engine.js'));
+ assert.ok(fs.existsSync(''+engine+'/parsers'));
  assert.match(page,/prenpy\/prenpy\.css/);
  assert.match(page,/id="statFiles"[\s\S]*id="fileList"[\s\S]*id="engineSelect"/);
  assert.match(page,/<dialog id="localizationHelp"/);
 }
-const home=fs.readFileSync('site/index.html','utf8');
+const home=fs.readFileSync('index.html','utf8');
 assert.match(home,/href="unity\/"/);
 assert.match(home,/href="godot\/"/);
-assert.match(fs.readFileSync('site/aio/app.js','utf8'),/document\.documentElement\.dataset\.engine/);
-assert.match(fs.readFileSync('site/aio/app.js','utf8'),/\?'vn-'\+requestedEngine:'default'/);
+assert.match(fs.readFileSync('aio/app.js','utf8'),/document\.documentElement\.dataset\.engine/);
+assert.match(fs.readFileSync('aio/app.js','utf8'),/\?'vn-'\+requestedEngine:'default'/);
 console.log('PASS dedicated routes, legacy redirects, shared project keys and Pro layouts');
 if(process.env.UNITY_TEST_ZIP){
- const {unityFromZip}=await import('./site/aio/unity-zip.js');
+ const {unityFromZip}=await import('./aio/unity-zip.js');
  const {bytes,path}=await unityFromZip(await fs.openAsBlob(process.env.UNITY_TEST_ZIP));
  const rows=get('unity',bytes,path);
  assert.ok(rows.length>0);
@@ -78,9 +79,9 @@ if(process.env.UNITY_TEST_ZIP){
 // Synthetic Unity v22/v23 fixtures; verifies binary parser and ZIP extraction
 // without downloading or executing any game.
 {
- const {unityFromZip}=await import('./site/unity/unity-zip.js');
- const {buildZip}=await import('./site/aio/zip.js');
- const {assetRows,inspectUnityAssets}=await import('./site/unity/parsers/unity-assets.js');
+ const {unityFromZip}=await import('./unity/unity-zip.js');
+ const {buildZip}=await import('./aio/zip.js');
+ const {assetRows,inspectUnityAssets}=await import('./unity/parsers/unity-assets.js');
  const enc=new TextEncoder();
  const uint32=(n)=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b};
  const field=(s)=>{const bytes=Buffer.from(enc.encode(s));return Buffer.concat([uint32(bytes.length),bytes,Buffer.alloc((4-bytes.length%4)%4)])};
@@ -113,8 +114,8 @@ if(process.env.UNITY_TEST_ZIP){
 
 // Import graph paths, shared CSS and HTML controls are stable for both engines.
 for(const id of ['unity','godot']){
- const html=fs.readFileSync('site/'+id+'/index.html','utf8');
- const original=fs.readFileSync('site/aio/pro.html','utf8');
+ const html=fs.readFileSync(''+id+'/index.html','utf8');
+ const original=fs.readFileSync('aio/pro.html','utf8');
  const controls=page=>[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]).sort();
  assert.deepEqual(controls(html).filter(x=>!['btnExportXUnity','unitySourceLanguage'].includes(x)),controls(original),id);
  for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g)){
@@ -122,28 +123,28 @@ for(const id of ['unity','godot']){
   const target=new URL(m[1],'https://example.org/'+id+'/');
   const res=await worker.fetch(new Request(target));assert.equal(res.status,200,target.pathname);
  }
- assert.match(fs.readFileSync('site/'+id+'/style.css','utf8'),/\.\.\/aio\/pro\.css/);
+ assert.match(fs.readFileSync(''+id+'/style.css','utf8'),/\.\.\/aio\/pro\.css/);
 }
 console.log('PASS shared UI controls and local page resources');
-const unityStyle=fs.readFileSync('site/unity/style.css','utf8');
+const unityStyle=fs.readFileSync('unity/style.css','utf8');
 assert.match(unityStyle,/@media \(max-width: 768px\), \(pointer: coarse\)\s*\{[\s\S]*?\.grid \.cell-src \.srcText/);
 assert.match(unityStyle,/-webkit-line-clamp: unset;[\s\S]*?max-height: 64px;[\s\S]*?overflow-y: auto;/);
-assert.doesNotMatch(fs.readFileSync('site/godot/style.css','utf8'),/max-height: 64px/);
+assert.doesNotMatch(fs.readFileSync('godot/style.css','utf8'),/max-height: 64px/);
 console.log('PASS Unity mobile Source scrolling scoped to phone layouts');
 assert.match(unityStyle,/body\{display:flex;flex-direction:column;height:100dvh/);
 assert.match(unityStyle,/grid-template-rows:minmax\(0,3fr\) minmax\(0,2fr\)/);
 assert.match(unityStyle,/\.statusbar\{flex:0 0 auto/);
-assert.match(fs.readFileSync('site/unity/index.html','utf8'),/class="statusbar" role="status" aria-live="polite"/);
+assert.match(fs.readFileSync('unity/index.html','utf8'),/class="statusbar" role="status" aria-live="polite"/);
 assert.match(unityStyle,/body:not\(\.unity-has-project\):not\(\.unity-import-feedback\) \.main\{display:none/);
-assert.match(fs.readFileSync('site/aio/app.js','utf8'),/classList.toggle\('unity-has-project',!!state.activePath\)/);
+assert.match(fs.readFileSync('aio/app.js','utf8'),/classList.toggle\('unity-has-project',!!state.activePath\)/);
 console.log('PASS Unity mobile viewport and visible status footer');
 
 // Localization folders from Windows ZIP / APK. Literal quote marks and exact
 // separators must not be interpreted as RFC CSV; non-target languages ignored.
 {
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {buildZip}=await import('./site/aio/zip.js');
- const {chooseUnityLocalizationPaths}=await import('./site/unity/localization-paths.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {buildZip}=await import('./aio/zip.js');
+ const {chooseUnityLocalizationPaths}=await import('./unity/localization-paths.js');
  const path='Demo_Data/StreamingAssets/Localization/english/ui.csv';
  const text='\ufeffui_start;Play\r\nui_hint;"Hello", then wait!\r\nui_extra;Auto-advance\nui_welcome;Welcome, {0}!\r\nui_code;{0}/{1}\r\n';
  const game=buildZip([{name:path,data:text},{name:'Demo_Data/StreamingAssets/Localization/japanese/ui.csv',data:'ui_start;開始\r\n'},{name:'Demo_Data/StreamingAssets/Localization/english/meta.txt',data:'do not edit'},{name:'Demo_Data/resources.assets',data:'unused'},{name:'Demo.exe',data:'not read'}]);
@@ -169,7 +170,7 @@ console.log('PASS Unity mobile viewport and visible status footer');
  console.log('PASS localization-only ZIP/APK + headerless key;value; code/quotes/BOM/newlines protected');
 }
 if(process.env.UNITY_LOCALIZATION_TEST_ZIP){
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
  const entries=await unityFilesFromArchive(await fs.openAsBlob(process.env.UNITY_LOCALIZATION_TEST_ZIP));
  let total=0,rowsTotal=0,checked=0;
  for(const entry of entries){
@@ -204,7 +205,7 @@ if(process.env.UNITY_LOCALIZATION_TEST_ZIP){
 // Optional real player resources.assets without localization dialogue.
 // The diagnostic path must distinguish valid file / no supported content from a broken header.
 if(process.env.UNITY_ASSET_V23_TEST){
- const {inspectUnityAssets,assetRows}=await import('./site/unity/parsers/unity-assets.js');
+ const {inspectUnityAssets,assetRows}=await import('./unity/parsers/unity-assets.js');
  const b=new Uint8Array(fs.readFileSync(process.env.UNITY_ASSET_V23_TEST));
  const info=inspectUnityAssets(b);
  assert.equal(info.version,23);assert.equal(info.objectCount,1027);
@@ -216,17 +217,17 @@ if(process.env.UNITY_ASSET_V23_TEST){
 }
 
 // Keep implementation-version details out of the user interface.
-assert.doesNotMatch(fs.readFileSync('site/aio/app.js','utf8'),/SerializedFile v|info\.unityVersion|info\.objectCount/);
-assert.match(fs.readFileSync('site/aio/app.js','utf8'),/Không tìm thấy văn bản cần dịch\. Hãy mở ZIP\/APK game hoặc thư mục Localization\/english\./);
-assert.doesNotMatch(fs.readFileSync('site/unity/parsers/unity-assets.js','utf8'),/throw Error\([^\n]*v23/);
+assert.doesNotMatch(fs.readFileSync('aio/app.js','utf8'),/SerializedFile v|info\.unityVersion|info\.objectCount/);
+assert.match(fs.readFileSync('aio/app.js','utf8'),/Không tìm thấy văn bản cần dịch\. Hãy mở ZIP\/APK game hoặc thư mục Localization\/english\./);
+assert.doesNotMatch(fs.readFileSync('unity/parsers/unity-assets.js','utf8'),/throw Error\([^\n]*v23/);
 console.log('PASS short user-facing diagnostic; binary support unchanged');
 
 // Synthetic UnityFS scenario bundle with English and Japanese TextAssets.
 {
- const {readUnityFS,buildUnityFS}=await import('./site/unity/parsers/unityfs.js');
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {buildZip}=await import('./site/aio/zip.js');
- const {readUnityManifest,updateUnityManifest}=await import('./site/unity/unity-manifest.js');
+ const {readUnityFS,buildUnityFS}=await import('./unity/parsers/unityfs.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {buildZip}=await import('./aio/zip.js');
+ const {readUnityManifest,updateUnityManifest}=await import('./unity/unity-manifest.js');
  const u32=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b};
  const i64=n=>{const b=Buffer.alloc(8);b.writeBigInt64LE(BigInt(n));return b};
  const str=s=>{const b=Buffer.from(s);return Buffer.concat([u32(b.length),b,Buffer.alloc((4-b.length%4)%4)])};
@@ -252,7 +253,7 @@ console.log('PASS short user-facing diagnostic; binary support unchanged');
  assert.ok(raw.includes(Buffer.from(japanese)));assert.ok(raw.includes(Buffer.from('@voice file=voice_001')));
  assert.ok(raw.includes(Buffer.from('【Alice】')));assert.ok(raw.includes(Buffer.from('@select labels=route1|route2 values=「Tiếp tục」|「Exit」')));
  assert.ok(raw.includes(Buffer.from('「Xin chào, {0}!」')));
- const {bundleRows}=await import('./site/unity/parsers/bundle-textassets.js');assert.deepEqual(bundleRows(patched).map(r=>r.s),['Chương 1','Xin chào, {0}!','Tiếp tục','Exit','This is a test.']);assert.deepEqual(get('unity',patched,'t001.bin').map(r=>r.quote),['Exit','This is a test.']);
+ const {bundleRows}=await import('./unity/parsers/bundle-textassets.js');assert.deepEqual(bundleRows(patched).map(r=>r.s),['Chương 1','Xin chào, {0}!','Tiếp tục','Exit','This is a test.']);assert.deepEqual(get('unity',patched,'t001.bin').map(r=>r.quote),['Exit','This is a test.']);
  rows[2].translated='bad|command';assert.throws(()=>put('unity',bundle,rows));rows[2].translated='Tiếp tục';
  rows[1].translated='Xin chào!';assert.throws(()=>put('unity',bundle,rows));
  const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -296,14 +297,14 @@ console.log('PASS short user-facing diagnostic; binary support unchanged');
  const sr=get('unity',stb,bundlePath);assert.deepEqual(sr.map(r=>r.quote),['Hello there','Continue {0}','E-Bookstore','N-nothing','Preparations (2)','Um...','Requirements Met']);assert.equal(ENGINES.unity.core.invalid(sr[2],'Hiệu sách điện tử'),false);sr[0].translated='Xin chào bạn';const stp=put('unity',stb,sr);
  const rewritten=Buffer.from(readUnityFS(stp).data);assert.ok(rewritten.includes(Buffer.from('Xin chào bạn')));assert.ok(rewritten.includes(sbodies[1]));assert.ok(rewritten.includes(sbodies[2]));
  sr[1].translated='Tiếp tục';assert.throws(()=>put('unity',stb,sr));
- const {crc32}=await import('./site/aio/zip.js');const {updateAddressablesCatalog}=await import('./site/unity/addressables-catalog.js');
+ const {crc32}=await import('./aio/zip.js');const {updateAddressablesCatalog}=await import('./unity/addressables-catalog.js');
  const cat=Buffer.alloc(512);cat.writeUInt32LE(0x0de38942,0);cat.writeUInt32LE(2,4);const nn=Buffer.from(bundleName);cat.writeUInt32LE(nn.length,60);nn.copy(cat,64);Buffer.from(hashCode,'hex').copy(cat,192);cat.writeUInt32LE(32,216);Buffer.from('fedcba9876543210fedcba9876543210').copy(cat,220);cat.writeUInt32LE(192,260);cat.writeUInt32LE(220,264);cat.writeUInt32LE(crc32(readUnityFS(stb).data),268);cat.writeUInt32LE(stb.length,272);
  const cu=updateAddressablesCatalog({path:'assets/aa/catalog.bin',bytes:cat},[{path:bundlePath,original:stb,output:stp}]);assert.equal(Buffer.from(cu.data).readUInt32LE(268),crc32(readUnityFS(stp).data));assert.equal(Buffer.from(cu.data).readUInt32LE(272),stp.length);
  const cx=cat.slice();cx.writeUInt32LE(123,268);assert.throws(()=>updateAddressablesCatalog({path:'assets/aa/catalog.bin',bytes:cx},[{path:bundlePath,original:stb,output:stp}]));
  const ar=await unityFilesFromArchive(new Blob([buildZip([{name:bundlePath,data:stb},{name:'assets/aa/catalog.bin',data:cat}])]));assert.deepEqual(ar.map(x=>x.kind),['bundle','addressablesCatalog']);assert.match(ar.scanReport,/Quét 1\/1/);
  // The range scanner must find the same safe rows without reading media,
  // and the archive must scan candidates beyond the former 128-bundle cap.
- const {scanBundleTextRows,bundleRows:normalBundleRows}=await import('./site/unity/parsers/bundle-textassets.js');
+ const {scanBundleTextRows,bundleRows:normalBundleRows}=await import('./unity/parsers/bundle-textassets.js');
  const mediaSize=4*1024*1024,rangeData=new Uint8Array(sd.length+mediaSize);rangeData.set(sd);
  const rangeBundle=buildUnityFS({format:6,packer:'5.x.x',revision:'2022.3.1f1',nodes:[{off:0,len:sd.length,flags:4,name:'CAB-stringtable'},{off:sd.length,len:mediaSize,flags:0,name:'CAB-stringtable.resS'}],data:rangeData},new Map());
  let requested=0;const rangeBlob=new Blob([rangeBundle]),tracked={size:rangeBlob.size,slice(a,b){requested+=b-a;return rangeBlob.slice(a,b)}};
@@ -351,8 +352,8 @@ console.log('PASS short user-facing diagnostic; binary support unchanged');
 
 }
 if(process.env.UNITY_BUNDLE_APK_TEST){
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {readUnityManifest,updateUnityManifest}=await import('./site/unity/unity-manifest.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {readUnityManifest,updateUnityManifest}=await import('./unity/unity-manifest.js');
  const files=await unityFilesFromArchive(await fs.openAsBlob(process.env.UNITY_BUNDLE_APK_TEST));
  const bundles=files.filter(f=>f.kind==='bundle'),manifest=files.find(f=>f.kind==='manifest');assert.equal(bundles.length,2);assert.ok(manifest);
  let count=0;const changes=[];
@@ -371,10 +372,10 @@ if(process.env.UNITY_BUNDLE_APK_TEST){
 
 // English-only Naninovel fixture with a separate untouched Vietnamese resource.
 {
- const {buildUnityFS}=await import('./site/unity/parsers/unityfs.js');
- const {readNaninovelProject,readLargeTextProject,parseNaninovelSource,rebuildNaninovelBlob,migrateNaninovelDialogs,rebaseNaninovelDialogs,openLargeBundle}=await import('./site/unity/parsers/naninovel-large.js');
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {buildZip}=await import('./site/aio/zip.js');
+ const {buildUnityFS}=await import('./unity/parsers/unityfs.js');
+ const {readNaninovelProject,readLargeTextProject,parseNaninovelSource,rebuildNaninovelBlob,migrateNaninovelDialogs,rebaseNaninovelDialogs,openLargeBundle}=await import('./unity/parsers/naninovel-large.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {buildZip}=await import('./aio/zip.js');
  const u32=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b};
  const i64=n=>{const b=Buffer.alloc(8);b.writeBigInt64LE(BigInt(n));return b};
  const str=s=>{const b=Buffer.from(s);return Buffer.concat([u32(b.length),b,Buffer.alloc((4-b.length%4)%4)])};
@@ -409,7 +410,7 @@ if(process.env.UNITY_BUNDLE_APK_TEST){
  const legacy={...rows[0],translated:'Xin chào, {0}!',location:{...rows[0].location,pid:'2',old:'Xin chào, {0}!',v:'Xin chào, {0}!'}};
  const changed={...legacy,translated:'Chào bạn, {0}!'};
  const migrated=migrateNaninovelDialogs([legacy,changed]);assert.equal(migrated[0].translated,null);assert.equal(migrated[1].translated,changed.translated);assert.equal(migrated[0].location.v,'');assert.equal(migrated[0].location.old,'Xin chào, {0}!');assert.equal(rebaseNaninovelDialogs([changed],[rows[0]])[0].translated,changed.translated);assert.equal(rebaseNaninovelDialogs([changed],[rows[0]])[0].location.pid,'1');
- const {makeLocalizationDialog}=await import('./site/unity/parsers/localization.js');
+ const {makeLocalizationDialog}=await import('./unity/parsers/localization.js');
  const punctuation=makeLocalizationDialog({s:'Wait…  I work full-time.',v:'',table:'Naninovel',q:'naninovel',lang:'en'},0);assert.equal(Object.keys(punctuation.placeholderMap).length,0);assert.equal(ENGINES.unity.core.invalid(punctuation,'Đợi... Tôi làm toàn thời gian.'),false);
  const stammer=makeLocalizationDialog({s:'I-I feel fine.',v:'',table:'Naninovel',q:'naninovel',lang:'en'},0);
  assert.equal(Object.keys(stammer.placeholderMap).length,0);assert.equal(ENGINES.unity.core.invalid(stammer,'Tôi thấy ổn.'),false);
@@ -527,8 +528,8 @@ if(process.env.UNITY_BUNDLE_APK_TEST){
 
 }
 if(process.env.UNITY_NANINOVEL_APK_TEST){
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {parseNaninovelSource,readNaninovelProject,rebuildNaninovelBlob}=await import('./site/unity/parsers/naninovel-large.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {parseNaninovelSource,readNaninovelProject,rebuildNaninovelBlob}=await import('./unity/parsers/naninovel-large.js');
  const [entry]=await unityFilesFromArchive(await fs.openAsBlob(process.env.UNITY_NANINOVEL_APK_TEST));assert.equal(entry.kind,'naninovel');
  const source=parseNaninovelSource(entry.virtualSource),rows=get('unity',entry.virtualSource,entry.path);
  assert.ok(source.rows.length>14000);assert.equal(source.targetLocale,'en');assert.ok(rows.every(r=>!r.translated&&r.quote===r.location.old));assert.ok(rows.every(r=>!ENGINES.unity.core.invalid(r,r.quote)));
@@ -544,8 +545,8 @@ if(process.env.UNITY_NANINOVEL_APK_TEST){
 }
 
 if(process.env.UNITY_VLOVER_APK_TEST){
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {parseNaninovelSource,readNaninovelProject,rebuildNaninovelBlob}=await import('./site/unity/parsers/naninovel-large.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {parseNaninovelSource,readNaninovelProject,rebuildNaninovelBlob}=await import('./unity/parsers/naninovel-large.js');
  const [entry]=await unityFilesFromArchive(await fs.openAsBlob(process.env.UNITY_VLOVER_APK_TEST));const src=parseNaninovelSource(entry.virtualSource),rows=get('unity',entry.virtualSource,entry.path);
  assert.equal(src.schema,'i2-utage');assert.equal(rows.length,7980);assert.equal(rows.filter(x=>x.location.table==='I2Localization').length,3073);assert.equal(rows.filter(x=>x.location.table==='UtageLocalization').length,4907);
  assert.ok(rows.every(x=>!x.translated&&x.quote===x.location.old));
@@ -585,8 +586,8 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  const tout=JSON.parse(put('unity',tool,tr));assert.equal(tout.entries[0].text,'Xin chào {0}!');assert.equal(tout.entries[0].offset,44);assert.equal(tout.entries[1].text,'internal_code');assert.equal(tout.path_id,77);
  const xml='<resources lang="ja"><string name="welcome">こんにちは {0}！</string><string name="code">game_id</string></resources>';
  const xr2=get('unity',xml,'ja.xml');assert.equal(xr2[0].location.lang,'ja');xr2[0].translated='Xin chào {0}!';assert.ok(put('unity',xml,xr2).includes('Xin chào {0}!'));
- const {exportXUnity}=await import('./site/unity/parsers/extra-text.js');const e=exportXUnity([{quote:'Gold = {0}',translated:'Vàng = {0}'},{quote:'Gold = {0}',translated:'Vàng = {0}'}],()=>false);assert.equal(e.count,1);assert.match(e.text,/Gold \\= \{0\}=Vàng \\= \{0\}/);
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');const {buildZip}=await import('./site/aio/zip.js');
+ const {exportXUnity}=await import('./unity/parsers/extra-text.js');const e=exportXUnity([{quote:'Gold = {0}',translated:'Vàng = {0}'},{quote:'Gold = {0}',translated:'Vàng = {0}'}],()=>false);assert.equal(e.count,1);assert.match(e.text,/Gold \\= \{0\}=Vàng \\= \{0\}/);
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');const {buildZip}=await import('./aio/zip.js');
  const entries=await unityFilesFromArchive(new Blob([buildZip([{name:'assets/bin/Data/StreamingAssets/en/story.yarn',data:y},{name:'assets/bin/Data/StreamingAssets/ja/story.yarn',data:ja},{name:'assets/bin/Data/StreamingAssets/config.json',data:'{"text":"Do not import settings"}'}])]));
  assert.deepEqual(entries.map(e=>e.path),['assets/bin/Data/StreamingAssets/en/story.yarn']);
  const onlyJa=await unityFilesFromArchive(new Blob([buildZip([{name:'assets/bin/Data/StreamingAssets/ja/story.yarn',data:ja}])]));
@@ -614,7 +615,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  assert.deepEqual(get('unity',csv,'localization.csv').map(x=>x.quote),['Hello']);
  const xml='<resources><string name="hello" lang="ja">こんにちは</string><string name="hello" lang="fr">Bonjour</string><string name="hello" lang="English">Hello</string></resources>';
  assert.deepEqual(get('unity',xml,'strings.xml').map(x=>x.quote),['Hello']);
- const {localeFromPath}=await import('./site/unity/parsers/locale-policy.js');
+ const {localeFromPath}=await import('./unity/parsers/locale-policy.js');
  for(const p of ['assets/aa/localization-string-tables-english(en)_assets_all.bundle','StreamingAssets/Locale/en-US/strings.json','assets/localization/strings_en_US.json'])assert.equal(localeFromPath(p),'en',p);
  for(const p of ['assets/aa/localization-string-tables-french(fr)_assets_all.bundle','StreamingAssets/Locale/fr-FR/strings.json','assets/localization/strings_es_ES.json','assets/localization/strings_zh-Hans.json','assets/localization/한국어/strings.json'])assert.equal(localeFromPath(p),'other',p);
  console.log('PASS multilingual JSON maps, records, suffixes, arrays, CSV/XML and file locale policy');
@@ -628,7 +629,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 // Safety screen across Unity formats: never translate pure engine tokens,
 // input bindings, technical fields, file paths or C# statements. Retain text.
 {
- const {isTechnicalDisplayText}=await import('./site/unity/parsers/technical-text.js');
+ const {isTechnicalDisplayText}=await import('./unity/parsers/technical-text.js');
  for(const t of ['Assets/Resources/Foo','UnityEngine.UI.Text','<Gamepad>/buttonSouth','<Value>k__BackingField','AudioManager.PlayClip();','quest_internal_id','Scene_42 left','FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF','icon.png','#FF00FF','Resources/Items','<Module>'])assert.ok(isTechnicalDisplayText(t),t);
  for(const t of ['Continue','Auto-advance','I-I feel fine.','<b>OK</b>','Open the door!','Use {0} to continue.','Turn left','Welcome!'])assert.ok(!isTechnicalDisplayText(t),t);
  const raw=JSON.stringify({actors:[{fields:[{title:'Name',value:'Alice'},{title:'ID',value:'actor_id'},{title:'Sequence',value:'Wait(10)'}]}],conversations:[{fields:[{title:'Dialogue Text',value:'Open the door.'},{title:'Menu Text',value:'Go home'},{title:'Condition',value:'Variable[1] == true'},{title:'Description',value:'UnityEngine.UI.Text'},{title:'Description',value:'<Gamepad>/buttonSouth'}]}]});
@@ -639,8 +640,8 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 // Update-safe progress. Match a source row by identity, recover a filtered
 // draft when the row returns, never bind an ambiguous duplicate.
 {
- const {carryLocaleDrafts,draftIdentity}=await import('./site/unity/parsers/locale-policy.js');
- const {createDraftJournal}=await import('./site/aio/draft-journal.js');
+ const {carryLocaleDrafts,draftIdentity}=await import('./unity/parsers/locale-policy.js');
+ const {createDraftJournal}=await import('./aio/draft-journal.js');
  const row=(quote,key,translated=null,opts={})=>({quote,translated,flagged:false,location:{lang:'en',node:'CAB',path:'table',pid:'10',key,start:key.length,...opts}});
  const a=row('Continue','keyA','Tiếp tục'),b=row('Welcome','keyB','Chào mừng'),c=row('Continue','keyC','Đi tiếp'),foreign=row('Bye','keyD','Tạm biệt',{lang:'ja'});
  const fresh=[row('New line','new'),row('Continue','keyC',null,{start:30}),row('Continue','keyA',null,{start:40}),row('Bye','keyD')];
@@ -664,7 +665,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 }
 
 {
- const {isDeveloperPlaceholderText,duplicateTutorialTemplates}=await import('./site/unity/parsers/technical-text.js');
+ const {isDeveloperPlaceholderText,duplicateTutorialTemplates}=await import('./unity/parsers/technical-text.js');
  for(const s of ['(Placeholder: Add sound effect.)','(Scene assets not completed yet, placeholder)','(An unfinished scene. This is a placeholder.)'])assert.equal(isDeveloperPlaceholderText(s),true);
  for(const s of ['Please place {0} here.','We have sample photos here','Creates a temporary clone.','(I wonder if the test is complete.)'])assert.equal(isDeveloperPlaceholderText(s),false);
  const table=(quote,id)=>({quote,location:{q:'unityStringTable',node:1,pid:'table',ch:'UI_en',key:id}});
@@ -696,7 +697,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  assert.deepEqual(get('unity','{"random":"Not a display field","state":{"type":"Internal state"}}','unknown.json'),[]);
  assert.deepEqual(get('unity','{"text":"Not a localization table"}','config.json'),[]);
  assert.deepEqual(get('unity','{"text":"Welcome, {0}!","locale":"en"}','text_en.json').map(x=>x.quote),['Welcome, {0}!']);
- const {isTechnicalDisplayText}=await import('./site/unity/parsers/technical-text.js');
+ const {isTechnicalDisplayText}=await import('./unity/parsers/technical-text.js');
  for(const t of ['@jump scene_start','ExecuteAction(42)','SaveState.dat','config.ini','Assets/Config/game.json','player.hp += 5;','return state;'])assert.equal(isTechnicalDisplayText(t),true,t);
  for(const t of ['Open the door.','Preparations (2)','Read this file to continue.','Do you want to save?','N-nothing','If I can, I will.'])assert.equal(isTechnicalDisplayText(t),false,t);
  console.log('PASS Unity JSON field provenance, runtime metadata and command guard');
@@ -705,31 +706,31 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 // Per-engine parser source layout: the old top-level shared directory
 // must not be required by either translator; the browser project is unchanged.
 {
- assert.equal(fs.existsSync('site/shared'),false);
+ assert.equal(fs.existsSync('shared'),false);
  for(const engine of ['unity','godot']){
-  assert.ok(fs.existsSync('site/'+engine+'/parsers/localization.js'));
-  assert.ok(fs.existsSync('site/'+engine+'/parsers/locale-policy.js'));
-  assert.match(fs.readFileSync('site/'+engine+'/engine.js','utf8'),/from '\.\/parsers\/localization\.js'/);
+  assert.ok(fs.existsSync(''+engine+'/parsers/localization.js'));
+  assert.ok(fs.existsSync(''+engine+'/parsers/locale-policy.js'));
+  assert.match(fs.readFileSync(''+engine+'/engine.js','utf8'),/from '\.\/parsers\/localization\.js'/);
  }
- assert.ok(fs.existsSync('site/unity/parsers/unity-json-safety.js'));
- assert.equal(fs.existsSync('site/godot/parsers/unity-json-safety.js'),false);
- assert.match(fs.readFileSync('site/aio/storage.js','utf8'),/DB_NAME = 'vntranslator_aio'/);
- assert.match(fs.readFileSync('site/aio/app.js','utf8'),/\['unity','godot'\].includes\(requestedEngine\)\?'vn-'\+requestedEngine:'default'/);
+ assert.ok(fs.existsSync('unity/parsers/unity-json-safety.js'));
+ assert.equal(fs.existsSync('godot/parsers/unity-json-safety.js'),false);
+ assert.match(fs.readFileSync('aio/storage.js','utf8'),/DB_NAME = 'vntranslator_aio'/);
+ assert.match(fs.readFileSync('aio/app.js','utf8'),/\['unity','godot'\].includes\(requestedEngine\)\?'vn-'\+requestedEngine:'default'/);
  console.log('PASS separate Unity and Godot parsers with existing project storage keys');
 }
 
 // AnyLang-inspired class/field checks plus offline supplemental language
 // classification: never let it override obvious short English UI labels.
 {
- const {textLanguage,localeTag}=await import('./site/unity/parsers/locale-policy.js');
- const {isTechnicalDisplayText}=await import('./site/unity/parsers/technical-text.js');
+ const {textLanguage,localeTag}=await import('./unity/parsers/locale-policy.js');
+ const {isTechnicalDisplayText}=await import('./unity/parsers/technical-text.js');
  assert.equal(localeTag('English (US)'),'en');assert.equal(localeTag('British English'),'en');assert.ok(['en','latin'].includes(textLanguage('Taren Saikyuu',{declaredLocale:'en'})));
  for(const text of ['Bienvenido al bosque encantado','Spieleinstellungen öffnen','Bersiaplah untuk petualangan baru','Tôi đã sẵn sàng để bắt đầu.','Välkommen tillbaka','Stwórz nową postać','C’est incroyable!'])assert.equal(textLanguage(text),'other',text);
  for(const text of ['Welcome, friend!','Commercial Van','Requirements Met','Open the door.','PawCam'])assert.ok(['en','latin'].includes(textLanguage(text)),text);
  for(const code of ['rotate:90','size:4096,4096','pma:true','bounds:3075,710,253,143','filter:Linear,Linear'])assert.equal(isTechnicalDisplayText(code),true,code);
  for(const text of ['Size: 30','Warning','T-shirt','N-nothing','**Thud**'])assert.equal(isTechnicalDisplayText(text),false,text);
- const {decodeUnityText,encodeUnityText}=await import('./site/unity/parsers/text-encoding.js');
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');const {buildZip}=await import('./site/aio/zip.js');
+ const {decodeUnityText,encodeUnityText}=await import('./unity/parsers/text-encoding.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');const {buildZip}=await import('./aio/zip.js');
  const bilingual='\ufeff{"translations":{"en":{"start":"Welcome!","door":"Open the door."},"ja":{"start":"こんにちは"},"vi":{"start":"Xin chào"}}}';
  const bytes=encodeUnityText(bilingual,'utf-16le');
  assert.deepEqual(decodeUnityText(bytes),{text:bilingual,encoding:'utf-16le'});
@@ -749,15 +750,15 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  const subs=get('unity',raw,'cutscene_en.srt');assert.deepEqual(subs.map(x=>x.quote),['Hello again!','Good morning!']);subs[0].translated='Xin chào!';assert.equal(put('unity',raw,subs),raw.replace('Hello again!','Xin chào!'));
  const res='<root><data name="dialogue"><value>Hello &amp; welcome!</value></data><data name="blob" type="System.Byte[]"><value>ABC DEF</value></data></root>';
  const rd=get('unity',res,'strings_en.resx');assert.deepEqual(rd.map(x=>x.quote),['Hello & welcome!']);rd[0].translated='Xin chào & mừng bạn!';assert.equal(put('unity',res,rd),res.replace('Hello &amp; welcome!','Xin chào &amp; mừng bạn!'));
- const {unityFilesFromArchive}=await import("./site/unity/unity-zip.js");const {buildZip}=await import("./site/aio/zip.js");
+ const {unityFilesFromArchive}=await import("./unity/unity-zip.js");const {buildZip}=await import("./aio/zip.js");
  const arc=await unityFilesFromArchive(new Blob([buildZip([{name:'StreamingAssets/English/subtitles.srt',data:Buffer.from(raw)},{name:'StreamingAssets/English/strings.resx',data:Buffer.from(res)}])]));assert.equal(arc.length,2);
  console.log('PASS SubRip and RESX source-only import, timing, XML and binary entries preserved');
 }
 
 {
- const {readRar5Directory}=await import('./site/unity/parsers/rar5.js');
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {crc32}=await import('./site/aio/zip.js');
+ const {readRar5Directory}=await import('./unity/parsers/rar5.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {crc32}=await import('./aio/zip.js');
  const vint=n=>{const a=[];do{const k=n%128;n=Math.floor(n/128);a.push(k|(n?128:0))}while(n);return Buffer.from(a)};
  const u32=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b};
  const block=(h,p=Buffer.alloc(0))=>{const data=Buffer.concat([vint(h.length),h]);return Buffer.concat([u32(crc32(data)),data,p])};
@@ -777,7 +778,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 }
 
 {
- const {compressUnityLZ4,decompressUnityBlock,readUnityFS,buildUnityFS}=await import('./site/unity/parsers/unityfs.js');
+ const {compressUnityLZ4,decompressUnityBlock,readUnityFS,buildUnityFS}=await import('./unity/parsers/unityfs.js');
  let seed=123456789;const random=n=>Uint8Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed>>>24});
  for(const n of [0,1,4,12,15,20,100,65536,131072])for(const data of [random(n),new Uint8Array(n).fill(65)])assert.deepEqual(decompressUnityBlock(compressUnityLZ4(data),n,3),data);
  const data=new Uint8Array(310000);data.fill(66);data.set(random(2500),6000);
@@ -789,9 +790,9 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 }
 
 {
- const {buildUnityFS,readUnityFS}=await import('./site/unity/parsers/unityfs.js');
- const {scanBundleTextRows,makeRangeSource,writeRangeSource}=await import('./site/unity/parsers/bundle-textassets.js');
- const {crc32}=await import('./site/aio/zip.js');
+ const {buildUnityFS,readUnityFS}=await import('./unity/parsers/unityfs.js');
+ const {scanBundleTextRows,makeRangeSource,writeRangeSource}=await import('./unity/parsers/bundle-textassets.js');
+ const {crc32}=await import('./aio/zip.js');
  const u32=n=>{const a=Buffer.alloc(4);a.writeUInt32LE(n);return a},str=s=>{const a=Buffer.from(s);return Buffer.concat([u32(a.length),a,Buffer.alloc((4-a.length%4)%4)])};
  const nodes=[
   ['MonoBehaviour','Base',0,-1,0],['PPtr<GameObject>','m_GameObject',1,12,0],['UInt8','m_Enabled',1,1,0x4000],['PPtr<MonoScript>','m_Script',1,12,0],
@@ -817,7 +818,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  console.log('PASS typed TMP display text, placeholders, foreign rows and range media preservation');
 }
 {
- const {typedDisplayRows}=await import('./site/unity/parsers/typed-display.js');
+ const {typedDisplayRows}=await import('./unity/parsers/typed-display.js');
  const u=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b},s=t=>{const b=Buffer.from(t);return Buffer.concat([u(b.length),b,Buffer.alloc((4-b.length%4)%4)])};
  const N=(name,type,children=[],size=-1,flags=0)=>({name,type,children,size,flags});
  const field=N('data','Field',[N('title','string'),N('value','string')]);
@@ -830,7 +831,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  console.log('PASS typed DialogueDatabase fields only; sequence, condition and unverified script excluded');
 }
 {
- const {typedDisplayRows}=await import('./site/unity/parsers/typed-display.js');
+ const {typedDisplayRows}=await import('./unity/parsers/typed-display.js');
  const u=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b},s=t=>{const b=Buffer.from(t);return Buffer.concat([u(b.length),b,Buffer.alloc((4-b.length%4)%4)])};
  const N=(name,type,children=[],size=-1,flags=0)=>({name,type,children,size,flags});
  const root=N('Base','TextMesh',[N('m_Text','string'),N('m_Font','PPtr<Font>',[],12),N('m_CharacterSize','float',[],4),N('m_Name','string')]);
@@ -841,7 +842,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 }
 
 {
- const {typedDisplayRows,decodeDisplayTree}=await import('./site/unity/parsers/typed-display.js');
+ const {typedDisplayRows,decodeDisplayTree}=await import('./unity/parsers/typed-display.js');
  const u=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b},s=t=>{const b=Buffer.from(t);return Buffer.concat([u(b.length),b,Buffer.alloc((4-b.length%4)%4)])};
  const N=(name,type,children=[],size=-1,flags=0)=>({name,type,children,size,flags});
  const record=N('data','DialogueRecord',[N('language','string'),N('dialogueText','string'),N('command','string'),N('textKey','string'),N('condition','string'),N('debugText','string')]);
@@ -861,8 +862,8 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  console.log('PASS custom typed dialogue class: explicit en column, foreign values and unsafe fields blocked');
 }
 {
- const {buildUnityFS,readUnityFS}=await import('./site/unity/parsers/unityfs.js');
- const {scanBundleTextRows,makeRangeSource,writeRangeSource}=await import('./site/unity/parsers/bundle-textassets.js');
+ const {buildUnityFS,readUnityFS}=await import('./unity/parsers/unityfs.js');
+ const {scanBundleTextRows,makeRangeSource,writeRangeSource}=await import('./unity/parsers/bundle-textassets.js');
  const u=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b},s=t=>{const b=Buffer.from(t);return Buffer.concat([u(b.length),b,Buffer.alloc((4-b.length%4)%4)])};
  const nodes=[
  ['MonoBehaviour','Base',0,-1,0],['PPtr<GameObject>','m_GameObject',1,12,0],['UInt8','m_Enabled',1,1,0x4000],['PPtr<MonoScript>','m_Script',1,12,0],['string','m_Name',1,-1,0],
@@ -895,8 +896,8 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
   const corrupt=Buffer.from(data),magic=corrupt.indexOf(Buffer.from('mhtt'));assert.ok(magic>0);corrupt[magic]=0;
   assert.throws(()=>get('unity',new Uint8Array(corrupt),'story.assets'));
  }
- const {unityFilesFromArchive,isRawUnityAssetPath}=await import('./site/unity/unity-zip.js');
- const {buildZip}=await import('./site/aio/zip.js');
+ const {unityFilesFromArchive,isRawUnityAssetPath}=await import('./unity/unity-zip.js');
+ const {buildZip}=await import('./aio/zip.js');
  assert.ok(isRawUnityAssetPath('Game_Data/mainData'));assert.ok(isRawUnityAssetPath('Game_Data/story_custom.assets'));assert.ok(isRawUnityAssetPath('Game_Data/Localization/Chinese/story.assets'));
  const zip=new Blob([buildZip([{name:'Game_Data/story_custom.assets',data},{name:'Game_Data/mainData',data}])]);
  const scanned=await unityFilesFromArchive(zip);
@@ -911,14 +912,14 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 }
 
 {
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');const {buildZip}=await import('./site/aio/zip.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');const {buildZip}=await import('./aio/zip.js');
  const data=new TextEncoder().encode('key,English,Japanese\nmenu_button,Open the door,こんにちは\n');
  const files=Array.from({length:300},(_,i)=>({name:'Game_Data/StreamingAssets/Localization/English/dialogue_'+i+'.csv',data}));
  const r=await unityFilesFromArchive(new Blob([buildZip(files)]));assert.equal(r.length,300);assert.match(r.scanReport,/Văn bản: 300\/300/);
  console.log('PASS archive discovers all 300 loose localization files beyond old 256 limit');
 }
 {
- const {scanScenarioLines,scenarioCorpusLanguage,selectScenarioLines,writeScenarioLines}=await import('./site/unity/parsers/scenario-lines.js');
+ const {scanScenarioLines,scenarioCorpusLanguage,selectScenarioLines,writeScenarioLines}=await import('./unity/parsers/scenario-lines.js');
  const raw='#speaker=hero\r\n你好！\r\n#voice=voice_01\r\n  去商店吧。  \r\n#motion=idle\r\nflag=quest_01\r\nPlaySound(1)\r\n';
  const d=scanScenarioLines(raw,'ScenarioData/dialogue/example');
  assert.equal(scenarioCorpusLanguage([d]),'zh');
@@ -936,8 +937,8 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
 }
 
 {
- const {unityFilesFromArchive}=await import('./site/unity/unity-zip.js');
- const {buildZip}=await import('./site/aio/zip.js');
+ const {unityFilesFromArchive}=await import('./unity/unity-zip.js');
+ const {buildZip}=await import('./aio/zip.js');
  const specimens=[
   ['strings.csv','Key,ID,Russian\r\nmenu,100,"Начать игру {0}"\r\n','ru','Начать игру {0}','Bắt đầu {0}'],
   ['localization.json','{"translations":{"ko":{"menu":"게임 시작","exit":"종료"}},"command":"DoNotChange()"}','ko','게임 시작','Bắt đầu'],
@@ -952,7 +953,7 @@ console.log('PASS XLIFF 1.2/2.0 plain segments, Vietnamese targets, XML escaping
  const both=await unityFilesFromArchive(new Blob([buildZip([{name:'Game_Data/StreamingAssets/Localization/Russian/strings.csv',data:specimens[0][1]},{name:'Game_Data/StreamingAssets/Localization/English/strings.csv',data:'Key,English\nmenu,Start game\n'}])]));assert.ok(both.every(x=>x.lang==='en'));
  await assert.rejects(()=>unityFilesFromArchive(new Blob([buildZip([{name:'Game_Data/StreamingAssets/Localization/Russian/strings.csv',data:specimens[0][1]},{name:'Game_Data/StreamingAssets/Localization/Thai/strings.csv',data:specimens[3][1]}])])));
  assert.deepEqual(get('unity','{"localizations":{"fr":{"text":"Bonjour"},"de":{"text":"Willkommen"}}}','strings.json'),[]);
- const {scanScenarioLines,scenarioCorpusLanguage}=await import('./site/unity/parsers/scenario-lines.js');
+ const {scanScenarioLines,scenarioCorpusLanguage}=await import('./unity/parsers/scenario-lines.js');
  assert.equal(scenarioCorpusLanguage([scanScenarioLines('#speaker=npc\n게임을 시작합니다.\n다음 장소로 가세요.','ScenarioData/story')]),'ko');
  assert.deepEqual(get('unity','Key,Text\nmenu,게임 시작\nexit,게임을 종료합니다\n','strings.csv').map(r=>r.location.lang),['ko','ko']);
  assert.deepEqual(get('unity','{"dialogue":["Привет мой друг.","Добро пожаловать в игру."]}','dialogue.json').map(r=>r.location.lang),['ru','ru']);

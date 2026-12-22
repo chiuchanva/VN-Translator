@@ -44,6 +44,22 @@
 | Pro Godot | Nhập và chỉnh sửa tài nguyên văn bản Godot tương thích. |
 | Game Text Editor | Chỉnh sửa các tệp văn bản game. |
 
+## 🧰 Danh sách đầy đủ công cụ
+
+- [Ren’Py Translator](https://vietquest-studio.contentmetal512.chatgpt.site/renpy/) — Dịch script, hội thoại và biến được bảo vệ.
+- [Pro Ren’Py Translator](https://vietquest-studio.contentmetal512.chatgpt.site/prenpy/) — Dịch theo lô, lọc dòng, tìm/thay thế, TM và xuất dự án.
+- [Ren’Py Compiler](https://vietquest-studio.contentmetal512.chatgpt.site/renpyc/) — Tiện ích xử lý script Ren’Py.
+- [RPG Maker Translator](https://vietquest-studio.contentmetal512.chatgpt.site/rpgm/) — Dữ liệu JSON, lời thoại và văn bản hệ thống MV/MZ.
+- [Pro RPG Maker Translator](https://vietquest-studio.contentmetal512.chatgpt.site/prpgm/) — Bảng dịch nâng cao, chỉnh sửa và xuất file.
+- [RPGM Ultimate](https://vietquest-studio.contentmetal512.chatgpt.site/rpgmu/) — Trích xuất, dịch, ghép bản dịch.
+- [Kirikiri / KAG Translator](https://vietquest-studio.contentmetal512.chatgpt.site/kag/) — Xử lý văn bản và script .ks.
+- [Artemis AST Translator](https://vietquest-studio.contentmetal512.chatgpt.site/artemis/) — Trích xuất hội thoại từ AST và ghép lại.
+- [Pro Unity Translator](https://vietquest-studio.contentmetal512.chatgpt.site/unity/) — Tự quét tài nguyên, lọc ngôn ngữ và mã game, xuất file tương thích.
+- [Pro Godot Translator](https://vietquest-studio.contentmetal512.chatgpt.site/godot/) — Dịch bảng ngôn ngữ và tài nguyên văn bản Godot tương thích.
+- [Game Text Editor](https://vietquest-studio.contentmetal512.chatgpt.site/ace-editor.html) — Soạn thảo văn bản game trong trình duyệt.
+- [VN Translator AIO](https://vietquest-studio.contentmetal512.chatgpt.site/aio/) — Giao diện công cụ dịch tích hợp.
+- [Tài liệu hướng dẫn](https://vietquest-studio.contentmetal512.chatgpt.site/docs/) — Hướng dẫn các công cụ, API keys, quy trình và kiểm tra lỗi.
+
 ## 🧊 Pro Unity Translator
 
 ### Nhận diện dữ liệu tự động
@@ -70,6 +86,42 @@ Hỗ trợ các cấu trúc phổ biến: APK, ZIP, thư mục game, RAR5 không
 
 Các lựa chọn có thể gồm DeepSeek, OpenAI, Gemini, DeepL, Index-Translate và Lingva/Google, tùy engine và cấu hình. Các API trả phí cần khóa API hợp lệ. Không đăng API key lên GitHub. Hãy rà soát ngữ cảnh, xưng hô và định dạng trước khi xuất.
 
+## 🛠️ Lịch sử phát triển và toàn bộ cải tiến
+
+### 1. Nền tảng và giao diện
+- Giữ bộ công cụ Ren’Py, Pro Ren’Py, RPG Maker, Pro RPG Maker, RPGM Ultimate, Kirikiri/KAG, Artemis, trình xử lý script Ren’Py và trình chỉnh văn bản.
+- Tách Pro Unity và Pro Godot thành các trang công cụ độc lập, đồng bộ giao diện với Pro Ren’Py: toolbar, Source / Translation / Meta, tìm kiếm, lọc, dịch hàng loạt, xuất tệp và Translation Memory.
+- Tối ưu màn hình điện thoại, vùng Source có thể cuộn để đọc đủ câu dài. Bỏ màn hình giới thiệu thừa. Giữ tiến độ bản dịch đã lưu khi cập nhật.
+
+### 2. Đọc tệp và tự động nhận diện Unity
+- Mở APK, ZIP, thư mục, RAR5 không solid tương thích; nhận diện tài nguyên theo header, đường dẫn, đuôi tệp, thay vì chỉ dựa vào resources.assets.
+- Quét StreamingAssets, Localization, Unity SerializedFile, resources, sharedassets, mainData, level, data.unity3d, UnityFS, AssetBundle, Addressables và bundle không có đuôi rõ ràng.
+- Mở rộng bảng văn bản CSV/TSV/JSON/XML, YAML, XLIFF, RESX, SRT, TextAsset UTF-8/UTF-16, XUnity dictionary, Yarn Spinner, Ink, Lean Localization và dữ liệu dạng .bytes/.loc/.lang đã xác minh.
+- Nhận diện I2 Localization, Utage, Naninovel, ScenarioData, StringTable, ResourceManager và các bảng tùy biến có cấu trúc. Nhận diện trường hiển thị của uGUI Text, TextMeshPro, TextMesh, dropdown, DialogueDatabase và MonoBehaviour có TypeTree xác minh được.
+- Quét nhiều tài nguyên hơn, hỗ trợ tệp lớn theo từng vùng; báo rõ gói chưa đọc được và tránh khẳng định đã quét hết nếu chưa đủ bằng chứng.
+
+### 3. Lọc ngôn ngữ và văn bản game
+- English-first: ưu tiên bảng và cột English thực sự nếu game chứa nhiều ngôn ngữ. Chế độ English only không lấy các ngôn ngữ khác.
+- Nếu không có English, Auto lấy Japanese hoặc một ngôn ngữ nguồn duy nhất xác minh được (ví dụ Chinese, Korean, Russian, French, Thai). Không gộp nhiều nguồn ngôn ngữ khi chưa rõ.
+- Nhận diện theo metadata locale, đường dẫn, cấu trúc bảng và phân tích ngôn ngữ; không chỉ dựa vào bảng chữ cái.
+- Không lấy bản Việt có sẵn vào ô Translation khi mở dự án mới. Tự lưu tiến độ cũ, giữ bản dịch khi nâng cấp và hỗ trợ cập nhật dự án.
+- Lọc code, ID, key, tên biến, đường dẫn, hash, trường debug, lệnh điều khiển, metadata không phải lời thoại; bảo vệ placeholder, thẻ và cấu trúc. Giảm cảnh báo sai đối với dấu câu, dấu ba chấm và lời nói lắp.
+
+### 4. Xuất bản dịch và kiểm tra tính toàn vẹn
+- Bảo toàn dữ liệu không dịch, các cột/ngôn ngữ khác, ID và mã điều khiển. Tái dựng các cấu trúc binary được xác minh, cập nhật kích thước và CRC khi cần.
+- Giữ kiểu nén UnityFS/LZ4 và cập nhật Addressables catalog trong trường hợp hỗ trợ. Kiểm tra đối tượng không chỉnh sửa và tệp ghi ra qua bộ đọc độc lập khi có thể.
+- Xuất tệp/ZIP, patch Unity tương thích và tiện ích Python cho các trường hợp cần áp lại bản dịch. Dữ liệu không đủ bằng chứng để ghi trực tiếp phải được báo giới hạn.
+
+### 5. Định dạng và kiến trúc tham khảo
+- Nghiên cứu AnyLang, UnityLocalizer, UnityPy, AssetStudio/AssetRipper, TypeTreeGeneratorAPI, game-locale-extractor và Contextual.StaticTranslatorUnity; triển khai logic phù hợp trình duyệt.
+- Không khẳng định đã port toàn bộ các công cụ PC: tính năng native, runtime hook, dữ liệu mã hóa, và schema thiếu vẫn là giới hạn.
+- Giữ giấy phép thư viện và thông tin bản quyền; xem [Ghi chú kỹ thuật Unity](UNITY-EXTRACTION-NOTES.md) để đọc chi tiết từng đợt cải tiến và kiểm thử.
+
+### 6. Kiểm thử và phát hành
+- Kiểm thử nhập, dịch, xuất, đọc lại; multilingual, placeholder, locale, dữ liệu có cấu trúc và binary, RAR, AssetBundle, Addressables và quét trên 300 tệp văn bản mẫu.
+- Đối chiếu một số game Unity thật bằng UnityPy độc lập để kiểm tra các đối tượng thay đổi và giữ nguyên các đối tượng khác. Kiểm thử cấu trúc không đồng nghĩa mọi game đã được chạy thử sau khi áp bản dịch.
+- Công khai đầy đủ mã nguồn trên GitHub; đưa mọi thư mục engine ra gốc như VN Translator ban đầu; bảo toàn README, giấy phép và tài nguyên dự án. Không đưa game thử nghiệm hay API key vào repo.
+
 ## 📖 Hướng dẫn sử dụng
 
 1. Chọn công cụ đúng engine game.
@@ -84,42 +136,44 @@ Các lựa chọn có thể gồm DeepSeek, OpenAI, Gemini, DeepL, Index-Transla
 ```text
 VN-Translator/
 ├── README.md
-├── package.json
+├── LICENSE
+├── index.html
+├── unity/       # Pro Unity Translator
+├── godot/       # Pro Godot Translator
+├── renpy/       # Ren’Py Translator
+├── prenpy/      # Pro Ren’Py Translator
+├── renpyc/      # Ren’Py Compiler
+├── rpgm/        # RPG Maker Translator
+├── prpgm/       # Pro RPG Maker Translator
+├── rpgmu/       # RPGM Ultimate
+├── kag/         # Kirikiri / KAG
+├── artemis/     # Artemis AST Translator
+├── aio/         # Giao diện và xử lý chung
+├── api/         # Client và proxy dịch
+├── functions/   # API phía server
+├── assets/
+├── docs/
 ├── build.mjs
 ├── verify.mjs
 ├── serve.mjs
 ├── worker.mjs
-└── site/
-    ├── index.html
-    ├── unity/       # Pro Unity Translator
-    ├── godot/       # Pro Godot Translator
-    ├── renpy/       # Ren’Py Translator
-    ├── prenpy/      # Pro Ren’Py Translator
-    ├── renpyc/      # Ren’Py Compiler
-    ├── rpgm/        # RPG Maker Translator
-    ├── prpgm/       # Pro RPG Maker Translator
-    ├── rpgmu/       # RPGM Ultimate
-    ├── kag/         # Kirikiri / KAG
-    ├── artemis/     # Artemis AST Translator
-    ├── aio/         # Giao diện và xử lý chung
-    ├── api/         # Client và proxy dịch
-    ├── functions/   # API phía server
-    ├── assets/
-    └── docs/
+├── web-files.mjs
+└── package.json
 ```
 
 ## 💻 Chạy thử cục bộ
 
-Tải file **VN-Translator-Full-Source.zip** từ Releases và giải nén. Yêu cầu Node.js 20+ cho kiểm thử:
+Clone repository hoặc chọn **Code → Download ZIP** để lấy mã nguồn theo cấu trúc thư mục gốc. Yêu cầu Node.js 20+ cho kiểm thử:
 
 ```bash
-node verify.mjs
+npm run build
+npm test
 ```
 
 Có thể xem trang tĩnh với Python:
 
 ```bash
-python -m http.server 8080 --directory site
+python -m http.server 8080
 ```
 
 Mở http://localhost:8080. Một số proxy API cần server tương ứng. Cấu hình hosting riêng của nhà cung cấp cần được thiết lập khi triển khai worker.
@@ -132,6 +186,9 @@ Mở http://localhost:8080. Một số proxy API cần server tương ứng. C�
 
 ## 📜 Giấy phép & ghi nhận
 
-Dự án kế thừa [VN Translator của ZiolKen](https://github.com/ZiolKen/vntranslator) theo giấy phép MIT. Các cải tiến Unity/Godot được tích hợp trong bản này. Thông tin bản quyền và thông báo giấy phép của các thư viện bên thứ ba được giữ trong mã nguồn.
+Dự án kế thừa [VN Translator của ZiolKen](https://github.com/ZiolKen/vntranslator) theo [giấy phép MIT](LICENSE). Các cải tiến Unity/Godot được tích hợp trong bản này. Thông tin bản quyền và thông báo giấy phép của các thư viện bên thứ ba được giữ trong mã nguồn.
 
 **Báo lỗi và góp ý:** [GitHub Issues](https://github.com/chiuchanva/VN-Translator/issues). Vui lòng nêu engine, loại tệp và các bước tái hiện.
+
+
+Các mẫu cấu hình GitHub Actions và Funding gốc được lưu trong upstream-github/, không tự kích hoạt triển khai hoặc tài trợ.
